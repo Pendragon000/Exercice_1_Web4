@@ -179,13 +179,53 @@ function livresParCategorie(array $livres) : array {
     }
     return $total;
 }
-function showLivres(array $livres) {
+function livreLePlusEmprunte($livres) : string {
+    $livreAuteur = "";
+    $max = 0;
     foreach($livres as $livre) {
-        if (!$livre["disponible"]) {
-            echo <tr class="indispo">;
-            echo "TEST</tr>";
+        if ($livre["emprunts"] > $max) {
+            $max = $livre["emprunts"];
+            $livreAuteur = $livre["titre"]." - ".$livre["auteur"]."     ({$livre["emprunts"]} emprunts)";
         }
     }
+    return $livreAuteur;
+}
+function livresIndisponibles(array $livres) : array {
+    $livresIndisponibles = array_filter($livres, function($livre) {
+        return !$livre["disponible"];
+    });
+    return $livresIndisponibles;
+}
+function trierParAnnee(array $livres) : array {
+    usort($livres, fn($a, $b) => $b["annee"] - $a["annee"]);
+    return $livres;
+}
+function showLivres(array $livres) {
+    foreach($livres as $livre) {
+        $classe = "";
+        $disponible = "Disponible";
+        if (!$livre["disponible"]) {
+            $classe = 'class="indispo"';
+            $disponible = "Indisponible";
+        }
+        echo "<tr {$classe}>";
+        echo "<td>{$livre["titre"]}</td>";
+        echo "<td>{$livre["auteur"]}</td>";
+        echo "<td>{$livre["categorie"]}</td>";
+        echo "<td>{$livre["annee"]}</td>";
+        echo "<td>{$livre["emprunts"]}</td>";
+        echo "<td>{$disponible}</td>";
+        echo "</tr>";
+    }
+}
+function showLivresParCategorie(array $livresCategories) {
+    foreach($livresCategories as $category => $livreCounter) {
+        echo "<tr>";
+        echo "<td>{$category}</td>";
+        echo "<td>{$livreCounter}</td>";
+        echo "</tr>";
+    }
+
 }
 ?>
 <!DOCTYPE html>
@@ -208,18 +248,24 @@ function showLivres(array $livres) {
         <th>Emprunts</th>
         <th>Disponibilité</th>
     </tr>
-
-    <tr class="indispo">
-        <td>La Peste</td>
-        <td>Albert Camus</td>
-        <td>Philosophie</td>
-        <td>1947</td>
-        <td>27</td>
-        <td>Indisponible</td>
-    </tr>
-    <?php showLivres($livres); ?>
+    <?php showLivres(trierParAnnee($livres)) ?>; ?>
 </table>
-<?php livresParCategorie($livres); ?>
+<h2>Livres par catégorie</h2>
+
+<table>
+    <tr>
+        <th>Catégorie</th>
+        <th>Nombre de livres</th>
+    </tr>
+    <?php showLivresParCategorie(livresParCategorie($livres)); ?>
+</table>
+<div class="stats">
+    <p><strong>Total des emprunts :</strong> <?= totalEmprunts($livres)?></p>
+    <p><strong>Livre le plus emprunté :</strong>
+        <?= livreLePlusEmprunte($livres)?>
+    </p>
+    <p><strong>Livres indisponibles :</strong> <?= count(livresIndisponibles($livres))?></p>
+</div>
 </body>
 </html>
 
